@@ -1,10 +1,5 @@
-import {
-    fetchGistComments,
-    GitHubError,
-    validateGistId,
-} from "../../../../../lib/github";
-
-export const revalidate = 300;
+import { getCachedGistComments } from "../../../../../lib/cached-github";
+import { GitHubError, validateGistId } from "../../../../../lib/github";
 
 function expectedCount(request: Request): number | undefined {
     const value = new URL(request.url).searchParams.get("count");
@@ -41,9 +36,15 @@ export async function GET(
     }
 
     try {
-        const comments = await fetchGistComments(gistId, count);
+        const result = await getCachedGistComments(gistId, count);
+        if (!result.ok) {
+            return Response.json(
+                { error: "Unable to load comments" },
+                { status: result.status, headers: { "Cache-Control": "no-store" } }
+            );
+        }
         return Response.json(
-            { comments },
+            { comments: result.data },
             {
                 headers: {
                     "Cache-Control": "public, s-maxage=300, stale-while-revalidate=3600",

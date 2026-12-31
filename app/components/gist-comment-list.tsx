@@ -3,7 +3,7 @@
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
-import type { GistComment } from "../../lib/github";
+import { sizedAvatarUrl, type GistComment } from "../../lib/github";
 
 function commentDate(value: string): string {
     const date = new Date(value);
@@ -44,9 +44,15 @@ export function GistCommentList({
                                         {comment.author?.avatar_url ? (
                                             // eslint-disable-next-line @next/next/no-img-element
                                             <img
-                                                src={comment.author.avatar_url}
+                                                src={sizedAvatarUrl(
+                                                    comment.author.avatar_url,
+                                                    64
+                                                )}
                                                 alt=""
+                                                width={30}
+                                                height={30}
                                                 loading="lazy"
+                                                decoding="async"
                                                 referrerPolicy="no-referrer"
                                             />
                                         ) : (

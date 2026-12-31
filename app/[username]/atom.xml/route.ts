@@ -1,7 +1,6 @@
 import { createAtomFeed } from "../../../lib/feed";
-import { fetchRecentBlogPosts, GitHubError } from "../../../lib/github";
-
-export const revalidate = 900;
+import { getCachedRecentBlogPosts } from "../../../lib/cached-github";
+import { GitHubError } from "../../../lib/github";
 
 export async function GET(
     _request: Request,
@@ -9,7 +8,11 @@ export async function GET(
 ) {
     const { username } = await params;
     try {
-        const { owner, posts } = await fetchRecentBlogPosts(username, 20);
+        const result = await getCachedRecentBlogPosts(username, 20);
+        if (!result.ok) {
+            return new Response("Unable to generate feed", { status: result.status });
+        }
+        const { owner, posts } = result.data;
         return new Response(createAtomFeed(owner, posts), {
             headers: {
                 "Content-Type": "application/atom+xml; charset=utf-8",

@@ -1,39 +1,51 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import ReactMarkdown from "react-markdown";
-import rehypeHighlight from "rehype-highlight";
-import rehypeKatex from "rehype-katex";
-import rehypeSlug from "rehype-slug";
-import remarkGfm from "remark-gfm";
-import remarkMath from "remark-math";
+import { Suspense } from "react";
 
 import { ArticleActions } from "../../components/article-actions";
-import { CodeBlock } from "../../components/code-block";
 import { GistComments } from "../../components/gist-comments";
+import Loading from "../../loading";
 import {
-    fetchGistById,
-    fetchPostNavigation,
-    GitHubError,
-} from "../../../lib/github";
+    getCachedGistById,
+    getCachedPostNavigation,
+    getCachedPublishedBlogPosts,
+} from "../../../lib/cached-github";
+import { sizedAvatarUrl } from "../../../lib/github";
 import {
     extractTableOfContents,
     readingTime,
     stripDuplicateTitle,
 } from "../../../lib/markdown";
 import { absoluteUrl } from "../../../lib/site";
+import { ArticleMarkdown } from "./article-markdown";
 
-export const revalidate = 300;
+const EXAMPLE_GIST_ID = "d00efa8f43ec7f4e540e9c0c08873e60";
 
 interface PostPageProps {
     params: Promise<{ gistId: string }>;
+}
+
+export async function generateStaticParams() {
+    try {
+        const result = await getCachedPublishedBlogPosts("Aveek-Saha");
+        if (result.ok && result.data.length > 0) {
+            return result.data.map((post) => ({ gistId: post.id }));
+        }
+    } catch {
+        // Fall back to the featured example post when GitHub is unavailable at build time.
+    }
+    return [{ gistId: EXAMPLE_GIST_ID }];
 }
 
 export async function generateMetadata({ params }: PostPageProps): Promise<Metadata> {
     const { gistId: rawGistId } = await params;
     const gistId = rawGistId.trim().toLowerCase();
     try {
-        const post = await fetchGistById(gistId);
+        const result = await getCachedGistById(gistId);
+        if (!result.ok) return { title: "Gist article" };
+
+        const post = result.data;
         if (post.metadata.draft) return { title: "Draft", robots: { index: false } };
         const internalUrl = absoluteUrl(`/post/${gistId}`);
         const canonical = post.metadata.canonical || internalUrl;
@@ -65,28 +77,51 @@ export async function generateMetadata({ params }: PostPageProps): Promise<Metad
     }
 }
 
-export default async function PostPage({ params }: PostPageProps) {
-    const { gistId } = await params;
+async function ArticleNavigation({
+    ownerLogin,
+    gistId,
+}: {
+    ownerLogin: string;
+    gistId: string;
+}) {
+    const navigation = await getCachedPostNavigation(ownerLogin, gistId);
+    if (!navigation.previous && !navigation.next) return null;
 
-    let post;
-    try {
-        post = await fetchGistById(gistId);
-    } catch (error) {
-        if (
-            error instanceof GitHubError &&
-            (error.status === 400 || error.status === 404)
-        ) {
-            notFound();
-        }
-        throw error;
-    }
+    return (
+        <nav className="article-navigation" aria-label="More articles">
+            {navigation.previous ? (
+                <Link href={`/post/${navigation.previous.id}`} prefetch={true}>
+                    <span>← Previous</span>
+                    <strong>{navigation.previous.title}</strong>
+                </Link>
+            ) : (
+                <span />
+            )}
+            {navigation.next ? (
+                <Link href={`/post/${navigation.next.id}`} prefetch={true}>
+                    <span>Next →</span>
+                    <strong>{navigation.next.title}</strong>
+                </Link>
+            ) : (
+                <span />
+            )}
+        </nav>
+    );
+}
+
+async function ArticlePageContent({ params }: PostPageProps) {
+    const { gistId } = await params;
+    const result = await getCachedGistById(gistId);
+    if (!result.ok) notFound();
+
+    const post = result.data;
     if (post.metadata.draft) notFound();
 
     const markdownContent = stripDuplicateTitle(post.markdownContent, post.title);
     const tableOfContents = extractTableOfContents(markdownContent);
-    const navigation = await fetchPostNavigation(post.owner.login, gistId);
     const minutes = readingTime(markdownContent);
     const wasUpdated = post.wasUpdated;
+    const avatarSrc = sizedAvatarUrl(post.owner.avatar_url, 96);
 
     return (
         <main className="article-page">
@@ -94,8 +129,16 @@ export default async function PostPage({ params }: PostPageProps) {
             <header className="article-hero">
                 <div className="article-breadcrumb">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={post.owner.avatar_url} alt="" />
-                    <Link href={`/${post.owner.login}`}>{post.owner.login}</Link>
+                    <img
+                        src={avatarSrc}
+                        alt=""
+                        width={24}
+                        height={24}
+                        decoding="async"
+                    />
+                    <Link href={`/${post.owner.login}`} prefetch={true}>
+                        {post.owner.login}
+                    </Link>
                     <span aria-hidden="true">/</span>
                     <a href={post.gistUrl} target="_blank" rel="noreferrer">
                         source gist ↗
@@ -119,7 +162,8 @@ export default async function PostPage({ params }: PostPageProps) {
                         <span>{minutes} min read</span>
                         {wasUpdated ? (
                             <span>
-                                Updated {new Date(post.updatedAt).toLocaleDateString("en-US", {
+                                Updated{" "}
+                                {new Date(post.updatedAt).toLocaleDateString("en-US", {
                                     month: "short",
                                     year: "numeric",
                                     timeZone: "UTC",
@@ -144,7 +188,8 @@ export default async function PostPage({ params }: PostPageProps) {
                         </a>
                         <a href={`/post/${gistId}/raw`}>Download Markdown</a>
                         <a href="#comments-heading">
-                            {post.comments} {post.comments === 1 ? "comment" : "comments"}
+                            {post.comments}{" "}
+                            {post.comments === 1 ? "comment" : "comments"}
                         </a>
                     </div>
 
@@ -163,37 +208,7 @@ export default async function PostPage({ params }: PostPageProps) {
                 </aside>
 
                 <article className="prose">
-                    <ReactMarkdown
-                        skipHtml
-                        remarkPlugins={[remarkGfm, remarkMath]}
-                        rehypePlugins={[
-                            rehypeSlug,
-                            [rehypeHighlight, { detect: false }],
-                            [rehypeKatex, { strict: "warn" }],
-                        ]}
-                        components={{
-                            a: ({ children, ...props }) => (
-                                <a {...props} rel="nofollow noopener noreferrer">
-                                    {children}
-                                </a>
-                            ),
-                            pre: ({ children }) => <CodeBlock>{children}</CodeBlock>,
-                            img: ({ title, ...props }) => (
-                                <figure className="article-image">
-                                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                                    <img
-                                        {...props}
-                                        title={title ?? undefined}
-                                        loading="lazy"
-                                        referrerPolicy="no-referrer"
-                                    />
-                                    {title ? <figcaption>{title}</figcaption> : null}
-                                </figure>
-                            ),
-                        }}
-                    >
-                        {markdownContent}
-                    </ReactMarkdown>
+                    <ArticleMarkdown markdownContent={markdownContent} />
                 </article>
             </div>
 
@@ -204,40 +219,42 @@ export default async function PostPage({ params }: PostPageProps) {
                 totalComments={post.comments}
             />
 
-            {navigation.previous || navigation.next ? (
-                <nav className="article-navigation" aria-label="More articles">
-                    {navigation.previous ? (
-                        <Link href={`/post/${navigation.previous.id}`}>
-                            <span>← Previous</span>
-                            <strong>{navigation.previous.title}</strong>
-                        </Link>
-                    ) : (
-                        <span />
-                    )}
-                    {navigation.next ? (
-                        <Link href={`/post/${navigation.next.id}`}>
-                            <span>Next →</span>
-                            <strong>{navigation.next.title}</strong>
-                        </Link>
-                    ) : (
-                        <span />
-                    )}
-                </nav>
-            ) : null}
+            <Suspense fallback={null}>
+                <ArticleNavigation ownerLogin={post.owner.login} gistId={gistId} />
+            </Suspense>
 
             <footer className="article-footer">
                 <div className="article-author">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={post.owner.avatar_url} alt="" />
+                    <img
+                        src={avatarSrc}
+                        alt=""
+                        width={40}
+                        height={40}
+                        loading="lazy"
+                        decoding="async"
+                    />
                     <div>
                         <strong>{post.owner.name || post.owner.login}</strong>
                         <span>Published from a GitHub Gist</span>
                     </div>
                 </div>
-                <Link className="secondary-button" href={`/${post.owner.login}`}>
+                <Link
+                    className="secondary-button"
+                    href={`/${post.owner.login}`}
+                    prefetch={true}
+                >
                     More from {post.owner.login}
                 </Link>
             </footer>
         </main>
+    );
+}
+
+export default function PostPage({ params }: PostPageProps) {
+    return (
+        <Suspense fallback={<Loading />}>
+            <ArticlePageContent params={params} />
+        </Suspense>
     );
 }

@@ -4,6 +4,7 @@ import { test } from "node:test";
 import {
     escapeXml,
     extractTableOfContents,
+    hasMathSyntax,
     readingTime,
     stripDuplicateTitle,
 } from "./markdown";
@@ -28,4 +29,13 @@ test("extracts unique level-two and level-three headings outside code fences", (
 test("computes a minimum reading time and escapes XML", () => {
     assert.equal(readingTime("A short post"), 1);
     assert.equal(escapeXml(`<tag title="x">&`), "&lt;tag title=&quot;x&quot;&gt;&amp;");
+});
+
+test("detects inline and block math while ignoring code blocks and plain currency", () => {
+    assert.equal(hasMathSyntax("Plain prose without math."), false);
+    assert.equal(hasMathSyntax("Costs $5 today."), false);
+    assert.equal(hasMathSyntax("Inline `$x + y$` code is ignored."), false);
+    assert.equal(hasMathSyntax("```sh\necho $HOME\n$$\n```"), false);
+    assert.equal(hasMathSyntax("Euler's identity $e^{i\\pi} + 1 = 0$."), true);
+    assert.equal(hasMathSyntax("$$\n\\int_0^1 x^2 dx\n$$"), true);
 });

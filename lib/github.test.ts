@@ -10,6 +10,7 @@ import {
     GitHubError,
     parsePostMarkdown,
     publishedDate,
+    sizedAvatarUrl,
     validateGistId,
     validateGitHubUsername,
     validatePage,
@@ -363,4 +364,15 @@ test("does not mark an unedited backdated gist as updated", async () => {
     const post = await fetchGistById("abcde");
     assert.equal(post.createdAt, "2018-08-05T00:00:00.000Z");
     assert.equal(post.wasUpdated, false);
+});
+
+test("appends size parameter only to GitHub avatar URLs", () => {
+    assert.equal(
+        sizedAvatarUrl("https://avatars.githubusercontent.com/u/1?v=4", 128),
+        "https://avatars.githubusercontent.com/u/1?v=4&s=128"
+    );
+    assert.equal(
+        sizedAvatarUrl("https://example.com/avatar.png", 128),
+        "https://example.com/avatar.png"
+    );
 });

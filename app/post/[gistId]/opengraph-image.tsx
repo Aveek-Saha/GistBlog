@@ -1,6 +1,7 @@
+import { notFound } from "next/navigation";
 import { ImageResponse } from "next/og";
 
-import { fetchGistById } from "../../../lib/github";
+import { getCachedGistById } from "../../../lib/cached-github";
 
 export const alt = "A GistBlog article";
 export const size = { width: 1200, height: 630 };
@@ -12,7 +13,9 @@ export default async function PostOpenGraphImage({
     params: Promise<{ gistId: string }>;
 }) {
     const { gistId } = await params;
-    const post = await fetchGistById(gistId);
+    const result = await getCachedGistById(gistId);
+    if (!result.ok) notFound();
+    const post = result.data;
     return new ImageResponse(
         <div
             style={{

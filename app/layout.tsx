@@ -1,20 +1,20 @@
 import type { Metadata, Viewport } from "next";
-import localFont from "next/font/local";
+import { Geist, Geist_Mono } from "next/font/google";
 
 import { SiteFooter, SiteHeader } from "./components/site-header";
 import { getSiteUrl } from "../lib/site";
 import "./globals.css";
 
-const geistSans = localFont({
-    src: "./fonts/GeistVF.woff",
+const geistSans = Geist({
+    subsets: ["latin"],
     variable: "--font-geist-sans",
-    weight: "100 900",
+    display: "swap",
 });
 
-const geistMono = localFont({
-    src: "./fonts/GeistMonoVF.woff",
+const geistMono = Geist_Mono({
+    subsets: ["latin"],
     variable: "--font-geist-mono",
-    weight: "100 900",
+    display: "swap",
 });
 
 export const metadata: Metadata = {
@@ -60,6 +60,11 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     return (
         <html lang="en" suppressHydrationWarning>
             <head>
+                <link
+                    rel="preconnect"
+                    href="https://avatars.githubusercontent.com"
+                    crossOrigin="anonymous"
+                />
                 <script dangerouslySetInnerHTML={{ __html: themeScript }} />
             </head>
             <body className={`${geistSans.variable} ${geistMono.variable}`}>

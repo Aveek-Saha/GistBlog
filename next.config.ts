@@ -25,6 +25,25 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
     poweredByHeader: false,
+    cacheComponents: true,
+    partialPrefetching: true,
+    cacheLife: {
+        gist: {
+            stale: 300,
+            revalidate: 300,
+            expire: 86_400,
+        },
+        feed: {
+            stale: 900,
+            revalidate: 900,
+            expire: 86_400,
+        },
+        notFound: {
+            stale: 60,
+            revalidate: 60,
+            expire: 300,
+        },
+    },
     async headers() {
         return [
             {

@@ -1,6 +1,7 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import Link from "next/link";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 
 import { extractGistId, extractGitHubUsername } from "../../lib/gist-url";
@@ -11,11 +12,24 @@ export function GistUrlForm() {
     const [value, setValue] = useState("");
     const [error, setError] = useState("");
 
-    function handleSubmit(event: FormEvent<HTMLFormElement>) {
-        event.preventDefault();
+    const targetHref = useMemo(() => {
         const target =
             mode === "post" ? extractGistId(value) : extractGitHubUsername(value);
-        if (!target) {
+        if (!target) return null;
+        return mode === "post" ? `/post/${target}` : `/${target}`;
+    }, [mode, value]);
+
+    useEffect(() => {
+        if (!targetHref) return;
+        const timer = window.setTimeout(() => {
+            router.prefetch(targetHref);
+        }, 180);
+        return () => window.clearTimeout(timer);
+    }, [router, targetHref]);
+
+    function handleSubmit(event: FormEvent<HTMLFormElement>) {
+        event.preventDefault();
+        if (!targetHref) {
             setError(
                 mode === "post"
                     ? "Paste a valid gist.github.com URL or gist ID."
@@ -24,7 +38,7 @@ export function GistUrlForm() {
             return;
         }
         setError("");
-        router.push(mode === "post" ? `/post/${target}` : `/${target}`);
+        router.push(targetHref);
     }
 
     function changeMode(nextMode: "post" | "blog") {
@@ -78,7 +92,12 @@ export function GistUrlForm() {
                         aria-describedby={error ? "publisher-error" : undefined}
                         aria-invalid={Boolean(error)}
                     />
-                    <button type="submit">
+                    <button
+                        type="submit"
+                        onMouseEnter={() => {
+                            if (targetHref) router.prefetch(targetHref);
+                        }}
+                    >
                         {mode === "post" ? "Open post" : "Open blog"}
                         <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
                             <path
@@ -99,9 +118,9 @@ export function GistUrlForm() {
                     ) : (
                         <span />
                     )}
-                    <a href="/post/d00efa8f43ec7f4e540e9c0c08873e60">
+                    <Link href="/post/d00efa8f43ec7f4e540e9c0c08873e60" prefetch={true}>
                         View an example
-                    </a>
+                    </Link>
                 </div>
             </form>
         </div>

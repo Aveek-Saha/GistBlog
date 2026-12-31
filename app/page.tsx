@@ -107,7 +107,11 @@ export default function Home() {
                         </li>
                     ))}
                 </ul>
-                <Link className="secondary-link" href="/post/d00efa8f43ec7f4e540e9c0c08873e60">
+                <Link
+                    className="secondary-link"
+                    href="/post/d00efa8f43ec7f4e540e9c0c08873e60"
+                    prefetch={true}
+                >
                     Read an example
                     <span aria-hidden="true">→</span>
                 </Link>

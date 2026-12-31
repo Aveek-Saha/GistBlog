@@ -1,6 +1,3 @@
-@import url("highlight.js/styles/atom-one-dark.css");
-@import url("katex/dist/katex.min.css");
-
 :root {
     color-scheme: light;
     --canvas-background: #fcfbfb;
@@ -966,8 +963,27 @@ a:hover {
     font-size: 12px;
 }
 
+.pagination > :first-child {
+    justify-self: start;
+}
+
 .pagination > :last-child {
     justify-self: end;
+}
+
+.pagination button {
+    padding: 0;
+    cursor: pointer;
+    border: 0;
+    background: transparent;
+    color: var(--foreground);
+    text-decoration: underline;
+    text-decoration-color: var(--border-strong);
+    text-underline-offset: 3px;
+}
+
+.pagination button:hover {
+    text-decoration-color: currentColor;
 }
 
 /* Article page */

@@ -1,6 +1,5 @@
 const GITHUB_API_URL = "https://api.github.com";
 const GITHUB_API_VERSION = "2022-11-28";
-const GITHUB_REVALIDATE_SECONDS = 300;
 const GITHUB_REQUEST_TIMEOUT_MS = 8_000;
 const MAX_MARKDOWN_BYTES = 512_000;
 const MAX_COMMENT_CHARACTERS = 32_000;
@@ -173,8 +172,6 @@ async function githubFetch<T>(path: string): Promise<T> {
         response = await fetch(`${GITHUB_API_URL}${path}`, {
             headers: githubHeaders(),
             signal: AbortSignal.timeout(GITHUB_REQUEST_TIMEOUT_MS),
-            cache: "force-cache",
-            next: { revalidate: GITHUB_REVALIDATE_SECONDS },
         });
     } catch (error) {
         if (error instanceof Error && error.name === "TimeoutError") {
@@ -225,6 +222,23 @@ function parseScalar(value: string): string {
         return trimmed.slice(1, -1);
     }
     return trimmed;
+}
+
+export function sizedAvatarUrl(url: string, size: number): string {
+    if (!url) return url;
+    try {
+        const parsed = new URL(url);
+        if (
+            parsed.protocol === "https:" &&
+            parsed.hostname === "avatars.githubusercontent.com"
+        ) {
+            parsed.searchParams.set("s", String(size));
+            return parsed.toString();
+        }
+    } catch {
+        // Keep the original URL if it is not a valid absolute URL.
+    }
+    return url;
 }
 
 export function normalizeHttpUrl(value: string): string | undefined {
@@ -349,8 +363,6 @@ async function getMarkdownContent(file: GistFile): Promise<string> {
         try {
             response = await fetch(rawUrl, {
                 signal: AbortSignal.timeout(GITHUB_REQUEST_TIMEOUT_MS),
-                cache: "force-cache",
-                next: { revalidate: GITHUB_REVALIDATE_SECONDS },
             });
         } catch {
             throw new GitHubError("Unable to load gist content", 502);
@@ -535,7 +547,9 @@ function publishedTimestamp(value: string): number {
     return Number.isNaN(time) ? 0 : time;
 }
 
-async function fetchAllPublishedBlogPosts(username: string): Promise<BlogPost[]> {
+export async function fetchAllPublishedBlogPosts(
+    username: string
+): Promise<BlogPost[]> {
     const postGists = sortedPostGists(await fetchAllUserGists(username));
     const resolved: Array<{ post: BlogPost; gistCreatedAt: number }> = [];
 

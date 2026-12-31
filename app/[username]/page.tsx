@@ -1,22 +1,31 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 
 import { PostExplorer } from "../components/post-explorer";
-import { fetchBlogPage, fetchGitHubUser, GitHubError } from "../../lib/github";
+import Loading from "../loading";
+import {
+    getCachedAuthorBlog,
+    getCachedGitHubUser,
+} from "../../lib/cached-github";
+import { BLOG_POSTS_PER_PAGE, sizedAvatarUrl } from "../../lib/github";
 import { absoluteUrl } from "../../lib/site";
-
-export const revalidate = 300;
 
 interface UserPostsPageProps {
     params: Promise<{ username: string }>;
-    searchParams: Promise<{ page?: string | string[] }>;
+}
+
+export async function generateStaticParams() {
+    return [{ username: "Aveek-Saha" }];
 }
 
 export async function generateMetadata({ params }: UserPostsPageProps): Promise<Metadata> {
     const { username } = await params;
     try {
-        const owner = await fetchGitHubUser(username);
+        const result = await getCachedGitHubUser(username);
+        if (!result.ok) return { title: "Author blog" };
+
+        const owner = result.data;
         const title = `${owner.name || owner.login}'s GistBlog`;
         const description = owner.bio || `Technical notes and articles by ${owner.login}.`;
         return {
@@ -41,36 +50,13 @@ export async function generateMetadata({ params }: UserPostsPageProps): Promise<
     }
 }
 
-function pageFromSearchParam(value: string | string[] | undefined): number {
-    if (value === undefined) return 1;
-    if (Array.isArray(value) || !/^\d+$/.test(value)) notFound();
+async function AuthorBlogContent({ params }: UserPostsPageProps) {
+    const { username } = await params;
+    const result = await getCachedAuthorBlog(username);
+    if (!result.ok) notFound();
 
-    const page = Number(value);
-    if (!Number.isSafeInteger(page) || page < 1) notFound();
-    return page;
-}
-
-export default async function UserPostsPage({
-    params,
-    searchParams,
-}: UserPostsPageProps) {
-    const [{ username }, query] = await Promise.all([params, searchParams]);
-    const page = pageFromSearchParam(query.page);
-
-    let blog;
-    try {
-        blog = await fetchBlogPage(username, page);
-    } catch (error) {
-        if (
-            error instanceof GitHubError &&
-            (error.status === 400 || error.status === 404)
-        ) {
-            notFound();
-        }
-        throw error;
-    }
-
-    const { owner, posts, pageCount, totalPosts } = blog;
+    const { owner, posts } = result.data;
+    const totalPosts = posts.length;
 
     return (
         <main className="blog-page">
@@ -79,8 +65,11 @@ export default async function UserPostsPage({
                     {/* eslint-disable-next-line @next/next/no-img-element */}
                     <img
                         className="profile-picture"
-                        src={owner.avatar_url}
+                        src={sizedAvatarUrl(owner.avatar_url, 128)}
                         alt={`${owner.login}'s avatar`}
+                        width={64}
+                        height={64}
+                        decoding="async"
                     />
                     <div>
                         <h1>{owner.name || owner.login}</h1>
@@ -128,6 +117,7 @@ export default async function UserPostsPage({
                     </div>
                 ) : (
                     <PostExplorer
+                        pageSize={BLOG_POSTS_PER_PAGE}
                         posts={posts.map((post) => ({
                             id: post.id,
                             title: post.title,
@@ -137,25 +127,15 @@ export default async function UserPostsPage({
                         }))}
                     />
                 )}
-
-                {pageCount > 1 ? (
-                    <nav className="pagination" aria-label="Blog pagination">
-                        {page > 1 ? (
-                            <Link href={`/${owner.login}?page=${page - 1}`}>← Previous</Link>
-                        ) : (
-                            <span />
-                        )}
-                        <span>
-                            Page {page} of {pageCount}
-                        </span>
-                        {page < pageCount ? (
-                            <Link href={`/${owner.login}?page=${page + 1}`}>Next →</Link>
-                        ) : (
-                            <span />
-                        )}
-                    </nav>
-                ) : null}
             </section>
         </main>
+    );
+}
+
+export default function UserPostsPage({ params }: UserPostsPageProps) {
+    return (
+        <Suspense fallback={<Loading />}>
+            <AuthorBlogContent params={params} />
+        </Suspense>
     );
 }

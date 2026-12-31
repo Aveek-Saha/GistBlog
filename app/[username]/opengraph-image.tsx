@@ -1,6 +1,7 @@
+import { notFound } from "next/navigation";
 import { ImageResponse } from "next/og";
 
-import { fetchGitHubUser } from "../../lib/github";
+import { getCachedGitHubUser } from "../../lib/cached-github";
 
 export const alt = "A GistBlog author page";
 export const size = { width: 1200, height: 630 };
@@ -12,7 +13,9 @@ export default async function AuthorOpenGraphImage({
     params: Promise<{ username: string }>;
 }) {
     const { username } = await params;
-    const owner = await fetchGitHubUser(username);
+    const result = await getCachedGitHubUser(username);
+    if (!result.ok) notFound();
+    const owner = result.data;
     return new ImageResponse(
         <div
             style={{

@@ -80,6 +80,33 @@ export function readingTime(markdown: string): number {
     return Math.max(1, Math.ceil(words / 220));
 }
 
+export function hasMathSyntax(markdown: string): boolean {
+    let inFence = false;
+    let fenceMarker = "";
+
+    for (const line of markdown.split("\n")) {
+        const fence = line.match(/^\s*(```+|~~~+)/);
+        if (fence) {
+            if (!inFence) {
+                inFence = true;
+                fenceMarker = fence[1][0];
+            } else if (fence[1][0] === fenceMarker) {
+                inFence = false;
+            }
+            continue;
+        }
+        if (inFence) continue;
+
+        const withoutInlineCode = line.replace(/`[^`]*`/g, "");
+        if (withoutInlineCode.includes("$$")) return true;
+        if (/(?<!\\)\$(?!\s)(?:\\.|[^$\\])+(?<!\s|\\)\$/.test(withoutInlineCode)) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 export function escapeXml(value: string): string {
     return value.replace(/[<>&'\"]/g, (character) => {
         const entities: Record<string, string> = {
