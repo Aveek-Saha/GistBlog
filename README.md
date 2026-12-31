@@ -43,7 +43,7 @@ Supported fields are `title`, `description`, `tags`, `date`, `canonical`, `image
 * Search and filter an author's posts by title, description, and tag
 * Navigate between posts with a table of contents, reading progress, and previous/next links
 * Publish RSS and Atom feeds, canonical metadata, social cards, and raw Markdown exports
-* Generate frontmatter and use a bookmarklet to open any gist in GistBlog
+* Generate YAML frontmatter with optional title, description, custom date, and tags
 * Copy code blocks and share articles from the reader
 
 # Development

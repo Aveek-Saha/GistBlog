@@ -650,27 +650,6 @@ a:hover {
     line-height: 1.65;
 }
 
-.bookmarklet-card {
-    display: flex;
-    grid-column: 1 / -1;
-    align-items: center;
-    justify-content: space-between;
-    gap: 32px;
-    padding: 22px 24px;
-    border: 1px solid var(--border);
-    border-radius: 6px;
-}
-
-.bookmarklet-card strong {
-    color: var(--foreground);
-}
-
-.bookmarklet-card p {
-    max-width: 650px;
-    margin: 5px 0 0;
-    font-family: var(--font-geist-sans), sans-serif;
-}
-
 .secondary-button,
 .text-button {
     flex: none;
@@ -1746,10 +1725,6 @@ a:hover {
         grid-template-columns: 1fr;
     }
 
-    .bookmarklet-card {
-        grid-column: auto;
-    }
-
     .profile-header {
         padding-top: 50px;
         padding-bottom: 50px;
@@ -1825,15 +1800,6 @@ a:hover {
     }
 
     .entry-tabs {
-        width: 100%;
-    }
-
-    .bookmarklet-card {
-        align-items: flex-start;
-        flex-direction: column;
-    }
-
-    .bookmarklet-card .secondary-button {
         width: 100%;
     }
 

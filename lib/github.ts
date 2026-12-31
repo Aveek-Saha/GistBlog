@@ -9,7 +9,7 @@ const MAX_GITHUB_PAGES = 10;
 const COMMENTS_PER_GITHUB_PAGE = 100;
 const MAX_GITHUB_COMMENT_PAGES = 3;
 
-export const BLOG_POSTS_PER_PAGE = 5;
+export const BLOG_POSTS_PER_PAGE = 10;
 
 interface GistFile {
     filename: string;
@@ -80,6 +80,7 @@ export interface GistPost {
     owner: Owner;
     createdAt: string;
     updatedAt: string;
+    wasUpdated: boolean;
     sourceMarkdown: string;
     filename: string;
     comments: number;
@@ -298,10 +299,33 @@ function postTitleFromFilename(filename: string): string {
         .trim();
 }
 
-function publishedDate(metadata: PostMetadata, fallback: string): string {
+export function publishedDate(metadata: PostMetadata, fallback: string): string {
     if (!metadata.date) return fallback;
-    const value = new Date(metadata.date);
+    const raw = metadata.date.trim();
+    if (!raw) return fallback;
+
+    if (/^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+        const value = new Date(`${raw}T00:00:00.000Z`);
+        if (Number.isNaN(value.getTime()) || !value.toISOString().startsWith(raw)) {
+            return fallback;
+        }
+        return value.toISOString();
+    }
+
+    const value = new Date(raw);
     return Number.isNaN(value.getTime()) ? fallback : value.toISOString();
+}
+
+function isTrustedRawGistUrl(rawUrl: string): boolean {
+    try {
+        const parsed = new URL(rawUrl);
+        return (
+            parsed.protocol === "https:" &&
+            parsed.hostname === "gist.githubusercontent.com"
+        );
+    } catch {
+        return false;
+    }
 }
 
 async function getMarkdownContent(file: GistFile): Promise<string> {
@@ -474,10 +498,22 @@ function sortedPostGists(gists: GitHubGist[]): GitHubGist[] {
         );
 }
 
-async function gistToBlogPost(gistOrSummary: GitHubGist): Promise<BlogPost | null> {
-    const gist = await fetchGist(gistOrSummary.id);
-    const file = findPostFile(gist.files);
-    if (!file) return null;
+async function gistToBlogPost(gistSummary: GitHubGist): Promise<BlogPost | null> {
+    const summaryFile = findPostFile(gistSummary.files);
+    if (!summaryFile) return null;
+
+    let gist = gistSummary;
+    let file = summaryFile;
+
+    if (
+        (file.truncated || file.content === undefined) &&
+        !isTrustedRawGistUrl(file.raw_url)
+    ) {
+        gist = await fetchGist(gistSummary.id);
+        const detailedFile = findPostFile(gist.files);
+        if (!detailedFile) return null;
+        file = detailedFile;
+    }
 
     const markdown = await getMarkdownContent(file);
     const { metadata } = parsePostMarkdown(markdown);
@@ -494,38 +530,72 @@ async function gistToBlogPost(gistOrSummary: GitHubGist): Promise<BlogPost | nul
     };
 }
 
+function publishedTimestamp(value: string): number {
+    const time = new Date(value).getTime();
+    return Number.isNaN(time) ? 0 : time;
+}
+
+async function fetchAllPublishedBlogPosts(username: string): Promise<BlogPost[]> {
+    const postGists = sortedPostGists(await fetchAllUserGists(username));
+    const resolved: Array<{ post: BlogPost; gistCreatedAt: number }> = [];
+
+    for (let index = 0; index < postGists.length; index += 10) {
+        const slice = postGists.slice(index, index + 10);
+        const batch = await Promise.all(
+            slice.map(async (summary) => ({
+                post: await gistToBlogPost(summary),
+                gistCreatedAt: publishedTimestamp(summary.created_at),
+            }))
+        );
+        for (const item of batch) {
+            if (item.post) {
+                resolved.push({
+                    post: item.post,
+                    gistCreatedAt: item.gistCreatedAt,
+                });
+            }
+        }
+    }
+
+    resolved.sort((a, b) => {
+        const publishedDiff =
+            publishedTimestamp(b.post.createdAt) - publishedTimestamp(a.post.createdAt);
+        if (publishedDiff !== 0) return publishedDiff;
+        const gistDiff = b.gistCreatedAt - a.gistCreatedAt;
+        if (gistDiff !== 0) return gistDiff;
+        return a.post.id.localeCompare(b.post.id);
+    });
+
+    return resolved.map((item) => item.post);
+}
+
 export async function fetchBlogPage(
     username: string,
     requestedPage = 1
 ): Promise<BlogPage> {
     const safeUsername = validateGitHubUsername(username);
     const page = validatePage(requestedPage);
-    const [gists, owner] = await Promise.all([
-        fetchAllUserGists(safeUsername),
+    const [allPosts, owner] = await Promise.all([
+        fetchAllPublishedBlogPosts(safeUsername),
         fetchGitHubUser(safeUsername),
     ]);
-    const postGists = sortedPostGists(gists);
-    const pageCount = Math.max(1, Math.ceil(postGists.length / BLOG_POSTS_PER_PAGE));
+    const pageCount = Math.max(1, Math.ceil(allPosts.length / BLOG_POSTS_PER_PAGE));
 
     if (page > pageCount) {
         throw new GitHubError("Blog page not found", 404);
     }
 
-    const selectedGists = postGists.slice(
+    const posts = allPosts.slice(
         (page - 1) * BLOG_POSTS_PER_PAGE,
         page * BLOG_POSTS_PER_PAGE
     );
-
-    const posts = (
-        await Promise.all(selectedGists.map((summary) => gistToBlogPost(summary)))
-    ).filter((post): post is BlogPost => post !== null);
 
     return {
         owner,
         posts,
         page,
         pageCount,
-        totalPosts: Math.max(0, postGists.length - (selectedGists.length - posts.length)),
+        totalPosts: allPosts.length,
     };
 }
 
@@ -552,6 +622,7 @@ export async function fetchGistById(gistId: string): Promise<GistPost> {
         owner: gist.owner,
         createdAt: publishedDate(metadata, gist.created_at),
         updatedAt: gist.updated_at,
+        wasUpdated: gist.updated_at !== gist.created_at,
         sourceMarkdown: markdown,
         filename: markdownFile.filename,
         comments: gist.comments ?? 0,
@@ -565,19 +636,10 @@ export async function fetchRecentBlogPosts(
 ): Promise<{ owner: Owner; posts: BlogPost[] }> {
     const safeUsername = validateGitHubUsername(username);
     const safeLimit = Math.min(Math.max(Math.floor(limit), 1), 50);
-    const [owner, gists] = await Promise.all([
+    const [owner, posts] = await Promise.all([
         fetchGitHubUser(safeUsername),
-        fetchAllUserGists(safeUsername),
+        fetchAllPublishedBlogPosts(safeUsername),
     ]);
-    const candidates = sortedPostGists(gists).slice(0, safeLimit + 10);
-    const posts: BlogPost[] = [];
-
-    for (let index = 0; index < candidates.length && posts.length < safeLimit; index += 5) {
-        const batch = await Promise.all(
-            candidates.slice(index, index + 5).map((gist) => gistToBlogPost(gist))
-        );
-        posts.push(...batch.filter((post): post is BlogPost => post !== null));
-    }
 
     return { owner, posts: posts.slice(0, safeLimit) };
 }
@@ -587,24 +649,17 @@ export async function fetchPostNavigation(
     gistId: string
 ): Promise<PostNavigation> {
     const safeGistId = validateGistId(gistId);
-    const gists = sortedPostGists(await fetchAllUserGists(username));
-    const index = gists.findIndex((gist) => gist.id.toLowerCase() === safeGistId);
+    const posts = await fetchAllPublishedBlogPosts(username);
+    const index = posts.findIndex((post) => post.id.toLowerCase() === safeGistId);
     if (index === -1) return {};
 
-    async function nearestPublished(
-        candidates: GitHubGist[]
-    ): Promise<PostNavigationItem | undefined> {
-        for (const gist of candidates) {
-            const post = await gistToBlogPost(gist);
-            if (post) return { id: post.id, title: post.title };
-        }
-        return undefined;
-    }
+    const previousPost = posts[index + 1];
+    const nextPost = posts[index - 1];
 
-    const [previous, next] = await Promise.all([
-        nearestPublished(gists.slice(index + 1)),
-        nearestPublished(gists.slice(0, index).reverse()),
-    ]);
-
-    return { previous, next };
+    return {
+        previous: previousPost
+            ? { id: previousPost.id, title: previousPost.title }
+            : undefined,
+        next: nextPost ? { id: nextPost.id, title: nextPost.title } : undefined,
+    };
 }

@@ -10,16 +10,18 @@ function yamlString(value: string): string {
         .trim();
 }
 
-export function PublishingToolkit({ siteUrl }: { siteUrl: string }) {
+export function PublishingToolkit() {
     const [title, setTitle] = useState("My article title");
     const [description, setDescription] = useState("A concise description of the post.");
+    const [date, setDate] = useState("");
     const [tags, setTags] = useState("javascript, notes");
-    const [copied, setCopied] = useState<"frontmatter" | "bookmarklet" | null>(null);
+    const [copied, setCopied] = useState(false);
     const [copyFailed, setCopyFailed] = useState(false);
 
     const frontmatter = useMemo(() => {
         const safeTitle = yamlString(title);
         const safeDescription = yamlString(description);
+        const safeDate = yamlString(date);
         const safeTags = tags
             .split(",")
             .map(yamlString)
@@ -27,17 +29,22 @@ export function PublishingToolkit({ siteUrl }: { siteUrl: string }) {
             .slice(0, 10)
             .map((tag) => `"${tag}"`)
             .join(", ");
-        return `---\ntitle: "${safeTitle}"\ndescription: "${safeDescription}"\ntags: [${safeTags}]\ndraft: false\n---`;
-    }, [description, tags, title]);
+        const lines = [
+            "---",
+            `title: "${safeTitle}"`,
+            `description: "${safeDescription}"`,
+        ];
+        if (safeDate) lines.push(`date: "${safeDate}"`);
+        lines.push(`tags: [${safeTags}]`, "draft: false", "---");
+        return lines.join("\n");
+    }, [date, description, tags, title]);
 
-    const bookmarklet = `javascript:(()=>{const p=location.pathname.split('/').filter(Boolean);const id=p[p.length-1];if(location.hostname==='gist.github.com'&&/^[a-f0-9]+$/i.test(id)){location.href='${siteUrl}/post/'+id}else{alert('Open a GitHub Gist first')}})()`;
-
-    async function copy(value: string, type: "frontmatter" | "bookmarklet") {
+    async function copy(value: string) {
         try {
             await navigator.clipboard.writeText(value);
             setCopyFailed(false);
-            setCopied(type);
-            window.setTimeout(() => setCopied(null), 1600);
+            setCopied(true);
+            window.setTimeout(() => setCopied(false), 1600);
         } catch {
             setCopyFailed(true);
         }
@@ -59,6 +66,14 @@ export function PublishingToolkit({ siteUrl }: { siteUrl: string }) {
                     />
                 </label>
                 <label>
+                    Date
+                    <input
+                        type="date"
+                        value={date}
+                        onChange={(event) => setDate(event.target.value)}
+                    />
+                </label>
+                <label>
                     Tags
                     <input
                         value={tags}
@@ -70,26 +85,11 @@ export function PublishingToolkit({ siteUrl }: { siteUrl: string }) {
             <div className="frontmatter-output">
                 <div>
                     <span>post_frontmatter.yaml</span>
-                    <button type="button" onClick={() => copy(frontmatter, "frontmatter")}>
-                        {copied === "frontmatter" ? "Copied" : "Copy"}
+                    <button type="button" onClick={() => copy(frontmatter)}>
+                        {copied ? "Copied" : "Copy"}
                     </button>
                 </div>
                 <pre>{frontmatter}</pre>
-            </div>
-            <div className="bookmarklet-card">
-                <div>
-                    <strong>Open from any gist</strong>
-                    <p>
-                        Copy this bookmarklet and paste it into a browser bookmark URL.
-                    </p>
-                </div>
-                <button
-                    className="secondary-button"
-                    type="button"
-                    onClick={() => copy(bookmarklet, "bookmarklet")}
-                >
-                    {copied === "bookmarklet" ? "Bookmarklet copied" : "Copy bookmarklet"}
-                </button>
             </div>
             {copyFailed ? (
                 <p className="copy-status" role="status" aria-live="polite">

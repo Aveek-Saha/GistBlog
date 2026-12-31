@@ -56,7 +56,7 @@ test("real author, article, feed, and Markdown export routes work", async ({
     await expect(page.getByRole("heading", { level: 1 })).toContainText("Aveek");
     await expect(page.getByRole("link", { name: "RSS" })).toBeVisible();
 
-    await page.goto("/post/62538a714d95ae8b2aafdb5c6751f2c5");
+    await page.goto("/post/d00efa8f43ec7f4e540e9c0c08873e60");
     await expect(
         page.getByRole("heading", { level: 1, name: "Welcome to a Gist blog post" })
     ).toBeVisible();
@@ -88,7 +88,7 @@ test("real author, article, feed, and Markdown export routes work", async ({
     ).toHaveAttribute("href", /gist\.github\.com\/.+#new_comment_field$/);
 
     const comments = await request.get(
-        "/api/gists/62538a714d95ae8b2aafdb5c6751f2c5/comments?count=0"
+        "/api/gists/d00efa8f43ec7f4e540e9c0c08873e60/comments?count=0"
     );
     expect(comments.ok()).toBeTruthy();
     expect(await comments.json()).toEqual({ comments: [] });
@@ -99,7 +99,7 @@ test("real author, article, feed, and Markdown export routes work", async ({
     expect(rss.headers()["content-type"]).toContain("application/rss+xml");
 
     const raw = await request.get(
-        "/post/62538a714d95ae8b2aafdb5c6751f2c5/raw"
+        "/post/d00efa8f43ec7f4e540e9c0c08873e60/raw"
     );
     expect(raw.ok()).toBeTruthy();
     expect(raw.headers()["content-type"]).toContain("text/markdown");

@@ -2,7 +2,6 @@ import Link from "next/link";
 
 import { GistUrlForm } from "./components/gist-url-form";
 import { PublishingToolkit } from "./components/publishing-toolkit";
-import { getSiteUrl } from "../lib/site";
 
 const features = [
     ["GitHub is the CMS", "Write and revise with the editor and workflow you already use."],
@@ -12,8 +11,6 @@ const features = [
 ];
 
 export default function Home() {
-    const siteUrl = getSiteUrl();
-
     return (
         <main>
             <section className="hero-section">
@@ -34,7 +31,7 @@ export default function Home() {
             <section className="product-preview" aria-label="GistBlog article preview">
                 <div className="preview-toolbar">
                     <span className="preview-address">
-                        gistblog.vercel.app/post/<strong>62538a...</strong>
+                        gistblog.vercel.app/post/<strong>d00efa...</strong>
                     </span>
                 </div>
                 <div className="preview-body">
@@ -110,7 +107,7 @@ export default function Home() {
                         </li>
                     ))}
                 </ul>
-                <Link className="secondary-link" href="/post/62538a714d95ae8b2aafdb5c6751f2c5">
+                <Link className="secondary-link" href="/post/d00efa8f43ec7f4e540e9c0c08873e60">
                     Read an example
                     <span aria-hidden="true">→</span>
                 </Link>
@@ -118,13 +115,13 @@ export default function Home() {
 
             <section className="content-section toolkit-section" id="publishing-tools">
                 <div className="section-heading">
-                    <h2>Publishing tools</h2>
+                    <h2>Frontmatter generator</h2>
                     <p>
-                        Generate YAML frontmatter or add a browser bookmarklet to open any
-                        gist in GistBlog.
+                        Generate YAML frontmatter to set a custom title, description,
+                        date, or tags at the top of your gist.
                     </p>
                 </div>
-                <PublishingToolkit siteUrl={siteUrl} />
+                <PublishingToolkit />
             </section>
 
             <section className="content-section faq-section">

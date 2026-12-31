@@ -86,7 +86,7 @@ export default async function PostPage({ params }: PostPageProps) {
     const tableOfContents = extractTableOfContents(markdownContent);
     const navigation = await fetchPostNavigation(post.owner.login, gistId);
     const minutes = readingTime(markdownContent);
-    const wasUpdated = post.updatedAt !== post.createdAt;
+    const wasUpdated = post.wasUpdated;
 
     return (
         <main className="article-page">
@@ -113,6 +113,7 @@ export default async function PostPage({ params }: PostPageProps) {
                                 day: "numeric",
                                 month: "long",
                                 year: "numeric",
+                                timeZone: "UTC",
                             })}
                         </time>
                         <span>{minutes} min read</span>
@@ -121,6 +122,7 @@ export default async function PostPage({ params }: PostPageProps) {
                                 Updated {new Date(post.updatedAt).toLocaleDateString("en-US", {
                                     month: "short",
                                     year: "numeric",
+                                    timeZone: "UTC",
                                 })}
                             </span>
                         ) : null}

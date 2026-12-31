@@ -99,7 +99,7 @@ export function GistUrlForm() {
                     ) : (
                         <span />
                     )}
-                    <a href="/post/62538a714d95ae8b2aafdb5c6751f2c5">
+                    <a href="/post/d00efa8f43ec7f4e540e9c0c08873e60">
                         View an example
                     </a>
                 </div>

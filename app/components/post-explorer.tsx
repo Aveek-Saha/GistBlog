@@ -106,6 +106,7 @@ export function PostExplorer({ posts }: { posts: ExplorerPost[] }) {
                                             day: "numeric",
                                             month: "short",
                                             year: "numeric",
+                                            timeZone: "UTC",
                                         })}
                                     </time>
                                     <span className="post-arrow" aria-hidden="true">

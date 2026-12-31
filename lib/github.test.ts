@@ -5,9 +5,11 @@ import {
     fetchBlogPage,
     fetchGistComments,
     fetchGistById,
+    fetchPostNavigation,
     findPostFile,
     GitHubError,
     parsePostMarkdown,
+    publishedDate,
     validateGistId,
     validateGitHubUsername,
     validatePage,
@@ -213,4 +215,151 @@ test("loads and bounds safe gist comment fields", async () => {
             },
         },
     ]);
+});
+
+test("uses custom frontmatter date and falls back when missing or invalid", () => {
+    const fallback = "2026-12-31T12:00:00Z";
+    assert.equal(publishedDate({ date: "2019-05-13" }, fallback), "2019-05-13T00:00:00.000Z");
+    assert.equal(publishedDate({}, fallback), fallback);
+    assert.equal(publishedDate({ date: "2021-02-31" }, fallback), fallback);
+    assert.equal(publishedDate({ date: "not-a-date" }, fallback), fallback);
+});
+
+test("sorts blog pages and post navigation by frontmatter date", async () => {
+    const owner = {
+        login: "octocat",
+        avatar_url: "https://avatars.githubusercontent.com/u/1",
+        html_url: "https://github.com/octocat",
+    };
+    const rawBodies: Record<string, string> = {
+        "https://gist.githubusercontent.com/octocat/aaaa1/raw/old_post.md":
+            "---\ntitle: Older Post\ndate: 2018-03-04\n---\nBody",
+        "https://gist.githubusercontent.com/octocat/bbbb2/raw/mid_post.md":
+            "---\ntitle: Middle Post\ndate: 2020-07-18\n---\nBody",
+        "https://gist.githubusercontent.com/octocat/cccc3/raw/default_post.md":
+            "---\ntitle: Default Date Post\n---\nBody",
+        "https://gist.githubusercontent.com/octocat/dddd4/raw/draft_post.md":
+            "---\ntitle: Hidden Draft\ndate: 2025-01-01\ndraft: true\n---\nBody",
+    };
+    const summaries = [
+        {
+            id: "aaaa1",
+            html_url: "https://gist.github.com/aaaa1",
+            files: {
+                "old_post.md": {
+                    filename: "old_post.md",
+                    type: "text/markdown",
+                    raw_url: "https://gist.githubusercontent.com/octocat/aaaa1/raw/old_post.md",
+                    language: "Markdown",
+                },
+            },
+            description: null,
+            owner,
+            created_at: "2026-12-31T15:00:00Z",
+            updated_at: "2026-12-31T15:00:00Z",
+        },
+        {
+            id: "bbbb2",
+            html_url: "https://gist.github.com/bbbb2",
+            files: {
+                "mid_post.md": {
+                    filename: "mid_post.md",
+                    type: "text/markdown",
+                    raw_url: "https://gist.githubusercontent.com/octocat/bbbb2/raw/mid_post.md",
+                    language: "Markdown",
+                },
+            },
+            description: null,
+            owner,
+            created_at: "2026-12-31T14:00:00Z",
+            updated_at: "2026-12-31T14:00:00Z",
+        },
+        {
+            id: "cccc3",
+            html_url: "https://gist.github.com/cccc3",
+            files: {
+                "default_post.md": {
+                    filename: "default_post.md",
+                    type: "text/markdown",
+                    raw_url: "https://gist.githubusercontent.com/octocat/cccc3/raw/default_post.md",
+                    language: "Markdown",
+                },
+            },
+            description: null,
+            owner,
+            created_at: "2021-04-30T16:42:42Z",
+            updated_at: "2021-04-30T16:42:42Z",
+        },
+        {
+            id: "dddd4",
+            html_url: "https://gist.github.com/dddd4",
+            files: {
+                "draft_post.md": {
+                    filename: "draft_post.md",
+                    type: "text/markdown",
+                    raw_url: "https://gist.githubusercontent.com/octocat/dddd4/raw/draft_post.md",
+                    language: "Markdown",
+                },
+            },
+            description: null,
+            owner,
+            created_at: "2026-12-31T16:00:00Z",
+            updated_at: "2026-12-31T16:00:00Z",
+        },
+    ];
+
+    globalThis.fetch = async (input) => {
+        const url = String(input);
+        if (url.includes("/users/octocat/gists")) return Response.json(summaries);
+        if (url.endsWith("/users/octocat")) return Response.json(owner);
+        if (url in rawBodies) return new Response(rawBodies[url]);
+        throw new Error(`Unexpected fetch: ${url}`);
+    };
+
+    const blog = await fetchBlogPage("octocat");
+    assert.equal(blog.totalPosts, 3);
+    assert.deepEqual(
+        blog.posts.map((post) => [post.id, post.createdAt]),
+        [
+            ["cccc3", "2021-04-30T16:42:42Z"],
+            ["bbbb2", "2020-07-18T00:00:00.000Z"],
+            ["aaaa1", "2018-03-04T00:00:00.000Z"],
+        ]
+    );
+
+    const nav = await fetchPostNavigation("octocat", "bbbb2");
+    assert.deepEqual(nav, {
+        next: { id: "cccc3", title: "Default Date Post" },
+        previous: { id: "aaaa1", title: "Older Post" },
+    });
+});
+
+test("does not mark an unedited backdated gist as updated", async () => {
+    globalThis.fetch = async () =>
+        Response.json({
+            id: "abcde",
+            html_url: "https://gist.github.com/abcde",
+            files: {
+                "backdated_post.md": {
+                    filename: "backdated_post.md",
+                    type: "text/markdown",
+                    raw_url: "https://gist.githubusercontent.com/octocat/abcde/raw/backdated_post.md",
+                    language: "Markdown",
+                    content: "---\ntitle: Backdated\ndate: 2018-08-05\n---\nHello",
+                    truncated: false,
+                },
+            },
+            description: null,
+            owner: {
+                login: "octocat",
+                avatar_url: "https://avatars.githubusercontent.com/u/1",
+                html_url: "https://github.com/octocat",
+            },
+            created_at: "2026-12-31T17:00:00Z",
+            updated_at: "2026-12-31T17:00:00Z",
+        });
+
+    const post = await fetchGistById("abcde");
+    assert.equal(post.createdAt, "2018-08-05T00:00:00.000Z");
+    assert.equal(post.wasUpdated, false);
 });
