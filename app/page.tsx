@@ -17,20 +17,15 @@ export default function Home() {
     return (
         <main>
             <section className="hero-section">
-                <div className="announcement">
-                    <span>Open source</span>
-                    <p>Publish from the tools you already use.</p>
-                </div>
                 <div className="hero-copy">
-                    <p className="eyebrow">GISTS, WITHOUT THE CHROME</p>
                     <h1>
                         Your GitHub Gists,
                         <br />
-                        beautifully readable.
+                        as blog posts.
                     </h1>
                     <p className="hero-description">
-                        Turn Markdown gists into clean, shareable articles in seconds. No
-                        setup, no new editor, and no content lock-in.
+                        Paste a public Markdown gist URL or GitHub username to read it as a
+                        clean article.
                     </p>
                 </div>
                 <GistUrlForm />
@@ -41,7 +36,6 @@ export default function Home() {
                     <span className="preview-address">
                         gistblog.vercel.app/post/<strong>62538a...</strong>
                     </span>
-                    <span className="preview-status">Rendered from GitHub</span>
                 </div>
                 <div className="preview-body">
                     <aside className="preview-author">
@@ -52,11 +46,14 @@ export default function Home() {
                         </div>
                     </aside>
                     <article className="preview-article">
-                        <span className="preview-kicker">APR 30, 2021 · 4 MIN READ</span>
+                        <div className="preview-meta">
+                            <span>Apr 30, 2021</span>
+                            <span>4 min read</span>
+                        </div>
                         <h2>Welcome to a Gist blog post</h2>
                         <p>
-                            A focused place for technical notes, experiments, and ideas that
-                            deserve more than a raw Markdown view.
+                            Write in a standard GitHub Gist and share a focused reading view
+                            with syntax highlighting, math, and a table of contents.
                         </p>
                         <pre>
                             <code>
@@ -69,29 +66,31 @@ export default function Home() {
 
             <section className="content-section" id="how-it-works">
                 <div className="section-heading">
-                    <p className="eyebrow">HOW IT WORKS</p>
-                    <h2>From rough note to readable post.</h2>
+                    <h2>How it works</h2>
                 </div>
                 <ol className="steps-list">
                     <li>
                         <span>1</span>
                         <div>
                             <strong>Write in Markdown</strong>
-                            <p>Create a public GitHub Gist with a file ending in `_post.md`.</p>
+                            <p>
+                                Create a public GitHub Gist with a file ending in{" "}
+                                <code>_post.md</code>.
+                            </p>
                         </div>
                     </li>
                     <li>
                         <span>2</span>
                         <div>
                             <strong>Paste the URL</strong>
-                            <p>Drop the gist URL into GistBlog. We securely render the content.</p>
+                            <p>Paste the gist URL above to render the post directly from GitHub.</p>
                         </div>
                     </li>
                     <li>
                         <span>3</span>
                         <div>
-                            <strong>Share the clean version</strong>
-                            <p>Send the article URL. Updates stay connected to the source gist.</p>
+                            <strong>Share the post</strong>
+                            <p>Share the GistBlog URL. Edits to the gist appear automatically.</p>
                         </div>
                     </li>
                 </ol>
@@ -99,13 +98,11 @@ export default function Home() {
 
             <section className="content-section feature-section">
                 <div className="section-heading">
-                    <p className="eyebrow">BUILT FOR DEVELOPERS</p>
-                    <h2>Small surface area. Useful details.</h2>
+                    <h2>What it includes</h2>
                 </div>
                 <ul className="feature-list">
                     {features.map(([title, description]) => (
                         <li key={title}>
-                            <span aria-hidden="true">—</span>
                             <p>
                                 <strong>{title}</strong>
                                 {description}
@@ -113,7 +110,7 @@ export default function Home() {
                         </li>
                     ))}
                 </ul>
-                <Link className="primary-link" href="/post/62538a714d95ae8b2aafdb5c6751f2c5">
+                <Link className="secondary-link" href="/post/62538a714d95ae8b2aafdb5c6751f2c5">
                     Read an example
                     <span aria-hidden="true">→</span>
                 </Link>
@@ -121,11 +118,10 @@ export default function Home() {
 
             <section className="content-section toolkit-section" id="publishing-tools">
                 <div className="section-heading">
-                    <p className="eyebrow">PUBLISHING TOOLS</p>
-                    <h2>Everything your gist needs.</h2>
+                    <h2>Publishing tools</h2>
                     <p>
-                        Generate safe frontmatter or add a one-click publishing shortcut to
-                        your browser.
+                        Generate YAML frontmatter or add a browser bookmarklet to open any
+                        gist in GistBlog.
                     </p>
                 </div>
                 <PublishingToolkit siteUrl={siteUrl} />
@@ -133,8 +129,7 @@ export default function Home() {
 
             <section className="content-section faq-section">
                 <div className="section-heading">
-                    <p className="eyebrow">FAQ</p>
-                    <h2>The short version.</h2>
+                    <h2>Common questions</h2>
                 </div>
                 <div className="faq-list">
                     <details>
@@ -145,14 +140,14 @@ export default function Home() {
                         <summary>What Markdown is supported?</summary>
                         <p>
                             GitHub-flavored Markdown including tables, task lists, links, and
-                            fenced code blocks. Raw HTML is intentionally disabled for safety.
+                            fenced code blocks. Raw HTML is disabled for safety.
                         </p>
                     </details>
                     <details>
                         <summary>How do I make an author page?</summary>
                         <p>
-                            Visit `gistblog.vercel.app/your-github-username`. Files ending in
-                            `_post.md` appear automatically.
+                            Visit <code>gistblog.vercel.app/your-github-username</code>. Public
+                            gists ending in <code>_post.md</code> appear automatically.
                         </p>
                     </details>
                 </div>

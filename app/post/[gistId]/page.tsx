@@ -102,7 +102,6 @@ export default async function PostPage({ params }: PostPageProps) {
                 </div>
 
                 <div className="article-heading">
-                    <p className="eyebrow">GIST ARTICLE</p>
                     <h1>{post.title}</h1>
                     {post.description ? (
                         <p className="article-deck">{post.description}</p>
@@ -115,18 +114,14 @@ export default async function PostPage({ params }: PostPageProps) {
                                 year: "numeric",
                             })}
                         </time>
-                        <span aria-hidden="true">·</span>
                         <span>{minutes} min read</span>
                         {wasUpdated ? (
-                            <>
-                                <span aria-hidden="true">·</span>
-                                <span>
-                                    Updated {new Date(post.updatedAt).toLocaleDateString("en-US", {
-                                        month: "short",
-                                        year: "numeric",
-                                    })}
-                                </span>
-                            </>
+                            <span>
+                                Updated {new Date(post.updatedAt).toLocaleDateString("en-US", {
+                                    month: "short",
+                                    year: "numeric",
+                                })}
+                            </span>
                         ) : null}
                         {post.metadata.tags?.map((tag) => (
                             <span className="article-tag" key={tag}>
@@ -140,7 +135,7 @@ export default async function PostPage({ params }: PostPageProps) {
             <div className="article-layout">
                 <aside className="article-aside">
                     <div className="article-source-links">
-                        <span>ARTICLE ACTIONS</span>
+                        <span>Actions</span>
                         <a href={post.gistUrl} target="_blank" rel="noreferrer">
                             View source ↗
                         </a>
@@ -148,12 +143,11 @@ export default async function PostPage({ params }: PostPageProps) {
                         <a href="#comments-heading">
                             {post.comments} {post.comments === 1 ? "comment" : "comments"}
                         </a>
-                        <span>{post.revisions} revisions</span>
                     </div>
 
                     {tableOfContents.length > 0 ? (
                         <nav className="table-of-contents" aria-label="On this page">
-                            <span>ON THIS PAGE</span>
+                            <span>On this page</span>
                             <ol>
                                 {tableOfContents.map((heading) => (
                                     <li data-depth={heading.depth} key={heading.id}>
@@ -237,7 +231,7 @@ export default async function PostPage({ params }: PostPageProps) {
                         <span>Published from a GitHub Gist</span>
                     </div>
                 </div>
-                <Link className="action-button" href={`/${post.owner.login}`}>
+                <Link className="secondary-button" href={`/${post.owner.login}`}>
                     More from {post.owner.login}
                 </Link>
             </footer>

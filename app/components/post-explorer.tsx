@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 interface ExplorerPost {
     id: string;
@@ -14,6 +14,26 @@ interface ExplorerPost {
 export function PostExplorer({ posts }: { posts: ExplorerPost[] }) {
     const [query, setQuery] = useState("");
     const [tag, setTag] = useState("");
+    const [urlHydrated, setUrlHydrated] = useState(false);
+
+    useEffect(() => {
+        const params = new URLSearchParams(window.location.search);
+        const initialQuery = params.get("q") ?? "";
+        const initialTag = params.get("tag") ?? "";
+        if (initialQuery) setQuery(initialQuery);
+        if (initialTag) setTag(initialTag);
+        setUrlHydrated(true);
+    }, []);
+
+    useEffect(() => {
+        if (!urlHydrated) return;
+        const url = new URL(window.location.href);
+        if (query) url.searchParams.set("q", query);
+        else url.searchParams.delete("q");
+        if (tag) url.searchParams.set("tag", tag);
+        else url.searchParams.delete("tag");
+        window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+    }, [query, tag, urlHydrated]);
     const tags = useMemo(
         () => Array.from(new Set(posts.flatMap((post) => post.tags))).sort(),
         [posts]
@@ -80,13 +100,18 @@ export function PostExplorer({ posts }: { posts: ExplorerPost[] }) {
                                         </div>
                                     ) : null}
                                 </div>
-                                <time className="post-date" dateTime={post.createdAt}>
-                                    {new Date(post.createdAt).toLocaleDateString("en-US", {
-                                        day: "numeric",
-                                        month: "short",
-                                        year: "numeric",
-                                    })}
-                                </time>
+                                <div className="post-row-end">
+                                    <time className="post-date" dateTime={post.createdAt}>
+                                        {new Date(post.createdAt).toLocaleDateString("en-US", {
+                                            day: "numeric",
+                                            month: "short",
+                                            year: "numeric",
+                                        })}
+                                    </time>
+                                    <span className="post-arrow" aria-hidden="true">
+                                        →
+                                    </span>
+                                </div>
                             </Link>
                         </li>
                     ))}

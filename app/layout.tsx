@@ -22,7 +22,7 @@ export const metadata: Metadata = {
     applicationName: "GistBlog",
     title: {
         default: "GistBlog — Turn GitHub Gists into blog posts",
-        template: "%s · GistBlog",
+        template: "%s — GistBlog",
     },
     description: "Turn your GitHub Gists into fast, readable blog posts.",
     alternates: { canonical: "/" },

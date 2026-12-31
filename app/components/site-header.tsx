@@ -42,7 +42,7 @@ export function SiteFooter() {
         <footer className="site-footer">
             <div>
                 <Logo />
-                <p>Markdown in. A readable home for your ideas out.</p>
+                <p>Reads public GitHub Gists as blog posts.</p>
             </div>
             <div className="footer-links">
                 <a href="https://gist.github.com">Create a gist</a>

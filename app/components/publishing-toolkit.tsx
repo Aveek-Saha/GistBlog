@@ -59,8 +59,12 @@ export function PublishingToolkit({ siteUrl }: { siteUrl: string }) {
                     />
                 </label>
                 <label>
-                    Tags, separated by commas
-                    <input value={tags} onChange={(event) => setTags(event.target.value)} />
+                    Tags
+                    <input
+                        value={tags}
+                        placeholder="javascript, notes"
+                        onChange={(event) => setTags(event.target.value)}
+                    />
                 </label>
             </div>
             <div className="frontmatter-output">
@@ -74,10 +78,9 @@ export function PublishingToolkit({ siteUrl }: { siteUrl: string }) {
             </div>
             <div className="bookmarklet-card">
                 <div>
-                    <strong>Publish from any gist</strong>
+                    <strong>Open from any gist</strong>
                     <p>
-                        Copy this bookmarklet, create a browser bookmark, and paste it into
-                        the bookmark URL field.
+                        Copy this bookmarklet and paste it into a browser bookmark URL.
                     </p>
                 </div>
                 <button
@@ -88,9 +91,11 @@ export function PublishingToolkit({ siteUrl }: { siteUrl: string }) {
                     {copied === "bookmarklet" ? "Bookmarklet copied" : "Copy bookmarklet"}
                 </button>
             </div>
-            <p className="copy-status" role="status" aria-live="polite">
-                {copyFailed ? "Copy failed. Select the text and copy it manually." : ""}
-            </p>
+            {copyFailed ? (
+                <p className="copy-status" role="status" aria-live="polite">
+                    Copy failed. Select the text and copy it manually.
+                </p>
+            ) : null}
         </div>
     );
 }
