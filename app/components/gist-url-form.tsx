@@ -58,9 +58,6 @@ export function GistUrlForm() {
                     {mode === "post" ? "GitHub Gist URL" : "GitHub username"}
                 </label>
                 <div className="gist-input-shell">
-                    <span className="input-prompt" aria-hidden="true">
-                        &gt;
-                    </span>
                     <input
                         id="publisher-url"
                         name="publisher-url"
@@ -78,7 +75,7 @@ export function GistUrlForm() {
                             setValue(event.target.value);
                             if (error) setError("");
                         }}
-                        aria-describedby={error ? "publisher-error" : "publisher-hint"}
+                        aria-describedby={error ? "publisher-error" : undefined}
                         aria-invalid={Boolean(error)}
                     />
                     <button type="submit">
@@ -95,12 +92,13 @@ export function GistUrlForm() {
                     </button>
                 </div>
                 <div className="form-meta">
-                    <p
-                        id={error ? "publisher-error" : "publisher-hint"}
-                        role={error ? "alert" : undefined}
-                    >
-                        {error || "No account required. Your content stays on GitHub."}
-                    </p>
+                    {error ? (
+                        <p id="publisher-error" role="alert">
+                            {error}
+                        </p>
+                    ) : (
+                        <span />
+                    )}
                     <a href="/post/62538a714d95ae8b2aafdb5c6751f2c5">
                         View an example
                     </a>

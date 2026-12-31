@@ -83,11 +83,13 @@ export default async function UserPostsPage({
                         alt={`${owner.login}'s avatar`}
                     />
                     <div>
-                        <p className="eyebrow">PUBLIC GIST BLOG</p>
                         <h1>{owner.name || owner.login}</h1>
-                        <p>
-                            @{owner.login} · {totalPosts} published {totalPosts === 1 ? "post" : "posts"}
-                        </p>
+                        <div className="profile-meta">
+                            <span>@{owner.login}</span>
+                            <span>
+                                {totalPosts} {totalPosts === 1 ? "post" : "posts"}
+                            </span>
+                        </div>
                         {owner.bio ? <p className="profile-bio">{owner.bio}</p> : null}
                         <div className="profile-details">
                             {owner.location ? <span>{owner.location}</span> : null}
@@ -113,14 +115,16 @@ export default async function UserPostsPage({
 
             <section className="posts-section" aria-label="Blog posts">
                 <div className="posts-section-header">
-                    <h2>POSTS</h2>
-                    <span>Newest first</span>
+                    <h2>Posts</h2>
                 </div>
 
                 {posts.length === 0 ? (
                     <div className="empty-state">
                         <strong>No published posts yet.</strong>
-                        <p>Create a Markdown gist ending in `_post.md` to get started.</p>
+                        <p>
+                            Create a public GitHub Gist ending in <code>_post.md</code> to
+                            publish your first article here.
+                        </p>
                     </div>
                 ) : (
                     <PostExplorer

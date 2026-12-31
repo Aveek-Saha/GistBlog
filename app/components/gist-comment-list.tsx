@@ -69,11 +69,11 @@ export function GistCommentList({
                                             <span className="comment-badge">Author</span>
                                         ) : null}
                                     </div>
-                                    <span>
+                                    <span className="comment-meta">
                                         <time dateTime={comment.createdAt}>
                                             {commentDate(comment.createdAt)}
                                         </time>
-                                        {wasEdited ? " · edited" : ""}
+                                        {wasEdited ? <span>Edited</span> : null}
                                     </span>
                                 </header>
                                 <div className="comment-body">

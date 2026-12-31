@@ -86,14 +86,9 @@ export function GistComments({ gistId, gistUrl, totalComments }: GistCommentsPro
             ref={section}
         >
             <div className="comments-layout">
-                <div className="comments-kicker" aria-hidden="true">
-                    <span>DISCUSSION</span>
-                    <strong>{totalComments.toLocaleString("en-US")}</strong>
-                </div>
                 <div className="comments-content">
                     <header className="comments-header">
                         <div>
-                            <p className="eyebrow">GITHUB COMMENTS</p>
                             <h2 id="comments-heading">
                                 {totalComments === 0
                                     ? "Join the discussion."
