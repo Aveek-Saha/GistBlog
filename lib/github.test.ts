@@ -356,7 +356,8 @@ test("does not mark an unedited backdated gist as updated", async () => {
                 html_url: "https://github.com/octocat",
             },
             created_at: "2026-12-31T17:00:00Z",
-            updated_at: "2026-12-31T17:00:00Z",
+            updated_at: "2026-12-31T17:00:01Z",
+            history: [{ version: "rev1" }],
         });
 
     const post = await fetchGistById("abcde");

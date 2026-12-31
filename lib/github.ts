@@ -613,6 +613,15 @@ export async function fetchGistById(gistId: string): Promise<GistPost> {
     const markdown = await getMarkdownContent(markdownFile);
     const { content, metadata } = parsePostMarkdown(markdown);
 
+    const revisions = gist.history?.length ?? 1;
+    const wasUpdated =
+        gist.history !== undefined
+            ? revisions > 1
+            : Math.abs(
+                  publishedTimestamp(gist.updated_at) -
+                      publishedTimestamp(gist.created_at)
+              ) > 60_000;
+
     return {
         gistUrl: gist.html_url,
         markdownContent: content,
@@ -622,11 +631,11 @@ export async function fetchGistById(gistId: string): Promise<GistPost> {
         owner: gist.owner,
         createdAt: publishedDate(metadata, gist.created_at),
         updatedAt: gist.updated_at,
-        wasUpdated: gist.updated_at !== gist.created_at,
+        wasUpdated,
         sourceMarkdown: markdown,
         filename: markdownFile.filename,
         comments: gist.comments ?? 0,
-        revisions: gist.history?.length ?? 1,
+        revisions,
     };
 }
 
